@@ -129,3 +129,10 @@ OPENFORGE_NEO4J_INTEGRATION=1 PYTHONPATH=. pytest tests/test_export.py -v
 **`Metric.value` from the real export currently carries `ElectricalProperty.min_val` — a datasheet bound, not a nominal expected value.** `tolerance_pct` and `source.page` are null. PCBDetective's `verdict()` must treat `value` as a bound (e.g. floor/ceiling depending on the metric family), **not** as `value ± tolerance_pct`. Uniform band/tolerance comparison is not supported by the live data shape. Coordinate before writing comparison code.
 
 **Milestone: architecture.md §0–§8 GroundTruth build complete** — planner, UNKNOWN semantics, scoring, tracing, dual indexing, and real Neo4j export wiring all in place.
+
+---
+
+## Documentation
+**[DONE]** 2026-07-17
+- Added `README.md` — setup, run, API, tests, env vars, export workflow.
+- Added `project_context.md` — ecosystem role, Neo4j ground truth, bridges, open questions, status (living doc; update when contracts or graph shape change).
