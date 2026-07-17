@@ -59,6 +59,80 @@ def fetch_electrical_properties(
     return dict(by_component)
 
 
+def _metric_from_map(metric_spec: dict, source_doc: str) -> dict:
+    """Build a KNOWN metric from hand-authored map fields (verified values)."""
+    bound_type = metric_spec.get("bound_type")
+    condition = metric_spec.get("condition")
+    metric: dict = {
+        "name": metric_spec["metric_name"],
+        "status": "KNOWN",
+        "bound_type": bound_type,
+        "value": metric_spec.get("value"),
+        "unit": metric_spec.get("unit"),
+        "tolerance_pct": None,
+        "condition": condition,
+        "manually_sourced": bool(metric_spec.get("manually_sourced", False)),
+        "source": {
+            "doc": source_doc,
+            "page": metric_spec.get("source_page"),
+            "condition": condition,
+        },
+    }
+    if bound_type == "range" and "value_max" in metric_spec:
+        metric["value_max"] = metric_spec["value_max"]
+    return metric
+
+
+def _metric_from_graph(
+    metric_spec: dict, prop: dict, source_doc: str
+) -> dict:
+    """Build a KNOWN metric from a live ElectricalProperty node."""
+    condition = prop.get("conditions")
+    return {
+        "name": metric_spec["metric_name"],
+        "status": "KNOWN",
+        "bound_type": metric_spec.get("bound_type"),
+        "value": prop["min_val"],
+        "unit": prop["unit"],
+        "tolerance_pct": None,
+        "condition": condition,
+        "manually_sourced": False,
+        "source": {
+            "doc": source_doc,
+            "page": metric_spec.get("source_page"),
+            "condition": condition,
+        },
+    }
+
+
+def _resolve_metric(
+    metric_spec: dict, props: dict[str, dict], source_doc: str
+) -> dict:
+    """Resolve one sub-parameter to a Metric dict.
+
+    Priority:
+    1. manually_sourced → map values (skip graph).
+    2. Map entry carries an explicit verified ``value`` → map values
+       (source of truth when the graph collapsed or mis-extracted rows).
+    3. Else join by symbol to ElectricalProperty; missing → UNKNOWN.
+    """
+    if metric_spec.get("manually_sourced"):
+        return _metric_from_map(metric_spec, source_doc)
+
+    if metric_spec.get("value") is not None:
+        return _metric_from_map(metric_spec, source_doc)
+
+    symbol = metric_spec.get("symbol")
+    if symbol is None or symbol not in props:
+        return {
+            "name": metric_spec["metric_name"],
+            "status": "UNKNOWN",
+            "manually_sourced": False,
+        }
+
+    return _metric_from_graph(metric_spec, props[symbol], source_doc)
+
+
 def build_export(
     pin_metric_map: dict, properties_by_component: dict[str, dict[str, dict]]
 ) -> dict:
@@ -69,28 +143,16 @@ def build_export(
         source_doc = bridge["source_doc"]
         pins_out = []
         for pin_number, pin_spec in bridge["pins"].items():
-            symbol = pin_spec.get("symbol")
-            metric_name = pin_spec["metric_name"]
-            pin_name = pin_spec["name"]
-
-            if symbol is None or symbol not in props:
-                metric = {"name": metric_name, "status": "UNKNOWN"}
-            else:
-                prop = props[symbol]
-                metric = {
-                    "name": metric_name,
-                    "status": "KNOWN",
-                    "value": prop["min_val"],
-                    "unit": prop["unit"],
-                    "tolerance_pct": None,
-                    "source": {
-                        "doc": source_doc,
-                        "page": None,
-                        "condition": prop["conditions"],
-                    },
-                }
+            metrics_out = [
+                _resolve_metric(metric_spec, props, source_doc)
+                for metric_spec in pin_spec["metrics"]
+            ]
             pins_out.append(
-                {"number": pin_number, "name": pin_name, "metric": metric}
+                {
+                    "number": pin_number,
+                    "name": pin_spec["name"],
+                    "metrics": metrics_out,
+                }
             )
         export[component] = {"pins": pins_out}
     return export
@@ -144,13 +206,15 @@ def main() -> None:
         1
         for comp in export.values()
         for pin in comp["pins"]
-        if pin["metric"]["status"] == "KNOWN"
+        for metric in pin["metrics"]
+        if metric["status"] == "KNOWN"
     )
     unknown = sum(
         1
         for comp in export.values()
         for pin in comp["pins"]
-        if pin["metric"]["status"] == "UNKNOWN"
+        for metric in pin["metrics"]
+        if metric["status"] == "UNKNOWN"
     )
     print(
         f"Wrote {args.out}: {len(export)} components, "

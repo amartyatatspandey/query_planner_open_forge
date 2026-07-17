@@ -132,6 +132,38 @@ OPENFORGE_NEO4J_INTEGRATION=1 PYTHONPATH=. pytest tests/test_export.py -v
 
 ---
 
+## Pin.metric → Pin.metrics (BREAKING CONTRACT CHANGE)
+**[DONE]** 2026-07-17
+- VO/VS confirmed via manual datasheet check to represent multiple distinct real parameters
+  (LM358 VOH/VOL; TLV6001 two load-condition output rows), not one — tracked separately now.
+- Pin.metric (singular) → Pin.metrics (list). Metric gained bound_type, value_max, condition,
+  manually_sourced fields.
+- LM358 supply_voltage is a manually_sourced override (Rec. Op. Conditions, p.5) — confirmed
+  parser gap, not fabricated, not graph-derived.
+- scoring.py completeness now computed per-metric, not per-pin.
+- **BREAKING: PCBDetective's verdict() logic must be updated — it currently assumes one metric
+  per pin. This must be communicated to that engineer before he next touches verdict() or the
+  test-plan builder, since TestPlanItem generation and comparison logic both need to iterate
+  metrics per pin now, not assume a single value.**
+
+### Step 1 live-graph findings (before edit)
+- LM358: `VO`, `VO#2`–`VO#8` exist, but values/conditions do **not** match verified VOH (Min 27V)
+  or VOL (Max 20mV). No `VOH`/`VOL` symbols. Parser accuracy/collapse gap — export uses manual
+  datasheet values with `symbol: null`.
+- TLV6001: single `VO` matches light-load row (0.005V, RL=100kΩ). No second VO-family node for
+  RL=2kΩ heavy-load row — **parser-collapsing gap**. `VS` present (min_val 1.8V only; range
+  Max 5.5V from datasheet p.9 carried in the map).
+- LM358: no `VS` / supply symbol — confirmed parser gap; hand-sourced override as specified.
+
+### Verified
+- 31 passed, 1 skipped (Neo4j integration gated). `kg_export_real.json`: 6 KNOWN metrics
+  (LM358 supply override + VOH + VOL; TLV6001 VS range + light/heavy output).
+
+Final QA pass — export verified consistent, docs updated. KG-side work complete pending PCBDetective's verdict() update.
+Fixed manually_sourced flags on 3 metrics (QA-caught) — LM358 VOH/VOL and TLV6001 heavy-load now correctly flagged as hand-verified, not graph-derived.
+
+---
+
 ## Documentation
 **[DONE]** 2026-07-17
 - Added `README.md` — setup, run, API, tests, env vars, export workflow.

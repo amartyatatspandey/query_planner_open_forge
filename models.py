@@ -15,16 +15,20 @@ class SourceCitation(BaseModel):
 class Metric(BaseModel):
     name: str
     status: Literal["KNOWN", "UNKNOWN"]
+    bound_type: Optional[Literal["min", "max", "range", "typical"]] = None
     value: Optional[float] = None
+    value_max: Optional[float] = None  # only used when bound_type == "range"
     unit: Optional[str] = None
     tolerance_pct: Optional[float] = None
+    condition: Optional[str] = None
     source: Optional[SourceCitation] = None
+    manually_sourced: bool = False
 
 
 class Pin(BaseModel):
     number: str
     name: str
-    metric: Metric
+    metrics: list[Metric]
 
 
 class Scoring(BaseModel):

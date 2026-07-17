@@ -26,9 +26,10 @@ def build_trace_record(component_guesses: list[str], results: list[dict]) -> dic
                 "found": r["found"],
                 "resolved_via": r.get("resolved_via"),
                 "metrics_returned": [
-                    p["metric"]["name"]
+                    m["name"]
                     for p in r.get("pins", [])
-                    if p["metric"]["status"] == "KNOWN"
+                    for m in p.get("metrics", [])
+                    if m["status"] == "KNOWN"
                 ],
             }
             for r in results

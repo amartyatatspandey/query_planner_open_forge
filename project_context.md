@@ -43,17 +43,25 @@ Defined in `models.py`. PCBDetective depends on these field names.
 | `component_guess` | Original string requested (preserved through alias resolution) |
 | `found` | Whether the component resolved in the knowledge export |
 | `resolved_via` | `exact`, `alias`, or null |
-| `pins` | Pin-level metrics (see below) |
+| `pins` | Pin-level metrics — each pin has `metrics: list[Metric]` (not a singular `metric`) |
 | `scoring` | Data quality block; null when not found |
 
-**Per pin metric (`Metric`):**
+**Per pin (`Pin`):** `number`, `name`, `metrics: list[Metric]`
+
+**Per metric (`Metric`):**
 
 | Field | Meaning |
 |---|---|
-| `name` | Logical metric id (e.g. `supply_voltage`, `output_voltage`) |
+| `name` | Logical metric id (e.g. `supply_voltage`, `output_voltage_high`) |
 | `status` | `KNOWN` or `UNKNOWN` |
-| `value`, `unit`, `tolerance_pct` | Populated when KNOWN; optional when UNKNOWN |
+| `bound_type` | `min` / `max` / `range` / `typical` when KNOWN — tells PCBDetective how to interpret `value` |
+| `value`, `value_max` | Bound payload: `range` uses both; other bound types use `value` only |
+| `unit`, `tolerance_pct` | Unit when KNOWN; `tolerance_pct` often null in the real export |
+| `condition` | Human-readable measurement condition (may also appear under `source.condition`) |
 | `source` | `SourceCitation`: `doc`, optional `page`, optional `condition` |
+| `manually_sourced` | `true` only for hand-authored datasheet overrides (not graph-derived) |
+
+**Breaking for PCBDetective:** `verdict()` / test-plan builders must iterate `pin.metrics`, not assume one metric per pin.
 
 ---
 
@@ -120,14 +128,18 @@ Current entries: `LM358N`, `LM 358`, `LM358P` → `LM358`; `TLV6001A`, `TLV 6001
 
 ### `fixtures/pin_metric_map.json`
 
-Per demo component: which physical pin maps to which `ElectricalProperty.symbol` and logical `metric_name`.
+Per demo component: each pin holds a **list** of sub-parameter definitions (`metrics[]`), each with `metric_name`, optional graph `symbol`, `bound_type`, verified values, `condition`, `source_page`, and optional `manually_sourced`.
 
-| Component | Pin | Name | Symbol | Metric | Export status |
+| Component | Pin | Name | Metric | Bound | Export status |
 |---|---|---|---|---|---|
-| LM358 | 8 | V+ | *(none)* | supply_voltage | UNKNOWN — no `VS` in graph |
-| LM358 | 1 | OUT1 | VO | output_voltage | KNOWN |
-| TLV6001 | 5 | V+ | VS | supply_voltage | KNOWN |
-| TLV6001 | 1 | OUT | VO | output_voltage | KNOWN |
+| LM358 | 8 | V+ | supply_voltage | range 3–32 V | KNOWN, `manually_sourced` (no `VS` in graph) |
+| LM358 | 1 | OUT1 | output_voltage_high | min 27 V | KNOWN, `manually_sourced` (graph `VO*` did not match) |
+| LM358 | 1 | OUT1 | output_voltage_low | max 0.02 V | KNOWN, `manually_sourced` (no matching `VOL`) |
+| TLV6001 | 5 | V+ | supply_voltage | range 1.8–5.5 V | KNOWN, graph-derived (`VS`) |
+| TLV6001 | 1 | OUT | output_voltage_light_load | typical 0.005 V | KNOWN, graph-derived (`VO`, RL=100kΩ) |
+| TLV6001 | 1 | OUT | output_voltage_heavy_load | max 0.1 V | KNOWN, `manually_sourced` (no second graph row) |
+
+**Real export tally:** **6 KNOWN (4 manually_sourced, 2 graph-derived) / 0 UNKNOWN**.
 
 Expand this file when adding components or demo pins — not by inferring from noisy extracted pin tables.
 
@@ -138,7 +150,7 @@ Expand this file when adding components or demo pins — not by inferring from n
 - LM358: `59b9d771f16172e21fea46d4e29576c608e55646008434bc126f1ca93917dfd3.pdf`
 - TLV6001: `63cfa8d56166a74bc9e16c85c3bfef259dfaa4b02aed852d94de1dacf68e0aa4.pdf`
 
-`source.page` is always null in the real export (no page data in graph).
+Real-export `source.page` comes from hand-authored `source_page` in the pin map (graph has no page numbers).
 
 ---
 
@@ -146,7 +158,7 @@ Expand this file when adding components or demo pins — not by inferring from n
 
 Config: `scoring_config.json` v1.
 
-- `data_completeness` = fraction of pins with `metric.status == "KNOWN"`
+- `data_completeness` = fraction of **metrics** with `status == "KNOWN"` (flattened across all pins' `metrics` lists)
 - `provenance_tier` = static `datasheet_extracted` from config
 - `function_version` = config version id
 
@@ -166,23 +178,29 @@ Includes: `trace_id`, `timestamp`, `request`, `plan` (`T001` v1), per-result sum
 
 ## Open questions (coordinate before downstream work)
 
-### 1. Comparison semantics for PCBDetective `verdict()`
+### 1. Comparison semantics for PCBDetective `verdict()` — resolved on KG side; pending consumer update
 
-Real export maps `ElectricalProperty.min_val` → `Metric.value`. That field is a **datasheet bound**, not a nominal expected value. `tolerance_pct` is null. Uniform `value ± tolerance_pct` or `[min, max]` band logic is **not** supported by the live data.
+**Resolved contract (KG export):** `Metric.value` is interpreted via `bound_type`:
+- `min` → floor bound
+- `max` → ceiling bound
+- `range` → `[value, value_max]`
+- `typical` → typical/nominal under `condition`
 
-PCBDetective must define per-metric-family comparison rules (floor vs ceiling vs range) before physical PASS/MISMATCH verdicts are trustworthy.
+Uniform `value ± tolerance_pct` is **not** the comparison model. PCBDetective must iterate `pin.metrics` and apply bound-type rules before physical PASS/MISMATCH verdicts are trustworthy. **KG-side work is complete pending that `verdict()` update.**
 
-### 2. LM358 supply voltage gap
-
-No `VS` (or equivalent supply symbol) exists for LM358 in the live graph. The V+ pin correctly returns `UNKNOWN` until the graph or `pin_metric_map.json` is updated with a valid symbol mapping.
-
-### 3. Pin table noise in Neo4j
+### 2. Pin table noise in Neo4j
 
 Extracted `Pin` nodes include package-table artifacts (hundreds per component). Demo pin numbers in `pin_metric_map.json` come from datasheet pinouts, not from bulk pin import.
 
-### 4. Future template library
+### 3. Future template library
 
 Only `T001` exists. Additional templates (e.g. constraint lookup, cross-reference) should extend `planner.py` without changing `InfoResponse` shape.
+
+### 4. Parser gaps still open on the graph side (export workarounds in place)
+
+- LM358: no supply `VS` symbol → `manually_sourced` override in export.
+- LM358: `VO`/`VO#2`–`VO#8` exist but do not match verified VOH/VOL rows.
+- TLV6001: only one `VO` row (light load); heavy-load row collapsed/missing in graph.
 
 ---
 
@@ -190,15 +208,16 @@ Only `T001` exists. Additional templates (e.g. constraint lookup, cross-referenc
 
 | Area | State |
 |---|---|
-| QPE skeleton + contract | Complete |
+| QPE skeleton + contract (`Pin.metrics`) | Complete |
 | Alias table (dual indexing) | Complete |
 | UNKNOWN semantics (schema + export) | Complete |
-| Explicit scoring | Complete |
+| Explicit scoring (per-metric completeness) | Complete |
 | TraceRecord logging | Complete |
 | Real Neo4j export wiring | Complete |
-| Test gate | 30/30 (with `OPENFORGE_NEO4J_INTEGRATION=1`) |
+| Real export tally | **6 KNOWN (4 manually_sourced, 2 graph-derived) / 0 UNKNOWN** |
+| Test gate | 31 passed + 1 Neo4j integration skipped (or 32/32 with `OPENFORGE_NEO4J_INTEGRATION=1`) |
 
-**Build milestone:** architecture items through real export wiring are implemented. Remaining work is ecosystem integration (PCBDetective comparison logic) and graph/data quality improvements (LM358 supply symbol, page provenance if ever ingested).
+**Build milestone:** KG-side GroundTruth export contract is complete. Remaining work is PCBDetective `verdict()` / test-plan iteration over `Pin.metrics`, plus optional graph/parser fixes for the VO/VS gaps above.
 
 ---
 

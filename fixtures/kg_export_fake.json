@@ -4,34 +4,44 @@
       {
         "number": "8",
         "name": "V+",
-        "metric": {
-          "name": "supply_voltage",
-          "status": "KNOWN",
-          "value": 5.0,
-          "unit": "V",
-          "tolerance_pct": 5,
-          "source": {
-            "doc": "LM358_datasheet_TI.pdf",
-            "page": 3,
-            "condition": "Vcc=5V"
+        "metrics": [
+          {
+            "name": "supply_voltage",
+            "status": "KNOWN",
+            "bound_type": "typical",
+            "value": 5.0,
+            "unit": "V",
+            "tolerance_pct": 5,
+            "condition": "Vcc=5V",
+            "source": {
+              "doc": "LM358_datasheet_TI.pdf",
+              "page": 3,
+              "condition": "Vcc=5V"
+            },
+            "manually_sourced": false
           }
-        }
+        ]
       },
       {
         "number": "1",
         "name": "OUT1",
-        "metric": {
-          "name": "output_voltage",
-          "status": "KNOWN",
-          "value": 3.2,
-          "unit": "V",
-          "tolerance_pct": 5,
-          "source": {
-            "doc": "LM358_datasheet_TI.pdf",
-            "page": 4,
-            "condition": "Vcc=5V, no load"
+        "metrics": [
+          {
+            "name": "output_voltage",
+            "status": "KNOWN",
+            "bound_type": "typical",
+            "value": 3.2,
+            "unit": "V",
+            "tolerance_pct": 5,
+            "condition": "Vcc=5V, no load",
+            "source": {
+              "doc": "LM358_datasheet_TI.pdf",
+              "page": 4,
+              "condition": "Vcc=5V, no load"
+            },
+            "manually_sourced": false
           }
-        }
+        ]
       }
     ]
   },
@@ -40,42 +50,55 @@
       {
         "number": "5",
         "name": "V+",
-        "metric": {
-          "name": "supply_voltage",
-          "status": "KNOWN",
-          "value": 3.3,
-          "unit": "V",
-          "tolerance_pct": 5,
-          "source": {
-            "doc": "TLV6001_datasheet_TI.pdf",
-            "page": 3,
-            "condition": "Vcc=3.3V"
+        "metrics": [
+          {
+            "name": "supply_voltage",
+            "status": "KNOWN",
+            "bound_type": "typical",
+            "value": 3.3,
+            "unit": "V",
+            "tolerance_pct": 5,
+            "condition": "Vcc=3.3V",
+            "source": {
+              "doc": "TLV6001_datasheet_TI.pdf",
+              "page": 3,
+              "condition": "Vcc=3.3V"
+            },
+            "manually_sourced": false
           }
-        }
+        ]
       },
       {
         "number": "1",
         "name": "OUT",
-        "metric": {
-          "name": "output_voltage",
-          "status": "KNOWN",
-          "value": 1.8,
-          "unit": "V",
-          "tolerance_pct": 5,
-          "source": {
-            "doc": "TLV6001_datasheet_TI.pdf",
-            "page": 4,
-            "condition": "Vcc=3.3V, no load"
+        "metrics": [
+          {
+            "name": "output_voltage",
+            "status": "KNOWN",
+            "bound_type": "typical",
+            "value": 1.8,
+            "unit": "V",
+            "tolerance_pct": 5,
+            "condition": "Vcc=3.3V, no load",
+            "source": {
+              "doc": "TLV6001_datasheet_TI.pdf",
+              "page": 4,
+              "condition": "Vcc=3.3V, no load"
+            },
+            "manually_sourced": false
           }
-        }
+        ]
       },
       {
         "number": "2",
         "name": "IN-",
-        "metric": {
-          "name": "input_bias_current",
-          "status": "UNKNOWN"
-        }
+        "metrics": [
+          {
+            "name": "input_bias_current",
+            "status": "UNKNOWN",
+            "manually_sourced": false
+          }
+        ]
       }
     ]
   }

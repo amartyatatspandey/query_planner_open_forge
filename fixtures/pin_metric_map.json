@@ -5,13 +5,47 @@
     "pins": {
       "8": {
         "name": "V+",
-        "symbol": null,
-        "metric_name": "supply_voltage"
+        "metrics": [
+          {
+            "metric_name": "supply_voltage",
+            "symbol": null,
+            "bound_type": "range",
+            "value": 3.0,
+            "value_max": 32.0,
+            "unit": "V",
+            "condition": "Recommended Operating Conditions",
+            "source_page": 5,
+            "manually_sourced": true,
+            "note": "Not present as a graph symbol for LM358 (confirmed parser gap) — sourced directly from datasheet Recommended Operating Conditions table, same source PDF."
+          }
+        ]
       },
       "1": {
         "name": "OUT1",
-        "symbol": "VO",
-        "metric_name": "output_voltage"
+        "metrics": [
+          {
+            "metric_name": "output_voltage_high",
+            "symbol": null,
+            "bound_type": "min",
+            "value": 27.0,
+            "unit": "V",
+            "condition": "V+ = 30V, RL = 2kΩ or 10kΩ",
+            "source_page": 7,
+            "manually_sourced": true,
+            "note": "Graph has VO/VO#2–VO#8 but none match verified VOH (Min 27V / Typ 28V). Parser gap — values from manual datasheet check, not graph."
+          },
+          {
+            "metric_name": "output_voltage_low",
+            "symbol": null,
+            "bound_type": "max",
+            "value": 0.02,
+            "unit": "V",
+            "condition": "V+ = 5V, RL = 10kΩ",
+            "source_page": 7,
+            "manually_sourced": true,
+            "note": "No VOL symbol in graph; VO-family nodes do not match verified VOL (Typ 5mV / Max 20mV). Parser gap — values from manual datasheet check."
+          }
+        ]
       }
     }
   },
@@ -21,13 +55,42 @@
     "pins": {
       "5": {
         "name": "V+",
-        "symbol": "VS",
-        "metric_name": "supply_voltage"
+        "metrics": [
+          {
+            "metric_name": "supply_voltage",
+            "symbol": "VS",
+            "bound_type": "range",
+            "value": 1.8,
+            "value_max": 5.5,
+            "unit": "V",
+            "source_page": 9
+          }
+        ]
       },
       "1": {
         "name": "OUT",
-        "symbol": "VO",
-        "metric_name": "output_voltage"
+        "metrics": [
+          {
+            "metric_name": "output_voltage_light_load",
+            "symbol": "VO",
+            "bound_type": "typical",
+            "value": 0.005,
+            "unit": "V",
+            "condition": "RL = 100kΩ",
+            "source_page": 9
+          },
+          {
+            "metric_name": "output_voltage_heavy_load",
+            "symbol": null,
+            "bound_type": "max",
+            "value": 0.1,
+            "unit": "V",
+            "condition": "RL = 2kΩ",
+            "source_page": 9,
+            "manually_sourced": true,
+            "note": "Graph has only one VO (RL = 100 kΩ, 0.005V); no second row for RL = 2kΩ. Parser-collapsing gap — values from manual datasheet check (Typ 75mV / Max 100mV)."
+          }
+        ]
       }
     }
   }
