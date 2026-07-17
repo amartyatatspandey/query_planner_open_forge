@@ -1,0 +1,66 @@
+{
+  "LM358": {
+    "pins": [
+      {
+        "number": "8",
+        "name": "V+",
+        "metric": {
+          "name": "supply_voltage",
+          "status": "UNKNOWN"
+        }
+      },
+      {
+        "number": "1",
+        "name": "OUT1",
+        "metric": {
+          "name": "output_voltage",
+          "status": "KNOWN",
+          "value": 1.35,
+          "unit": "V",
+          "tolerance_pct": null,
+          "source": {
+            "doc": "59b9d771f16172e21fea46d4e29576c608e55646008434bc126f1ca93917dfd3.pdf",
+            "page": null,
+            "condition": "Positive rail (V+)"
+          }
+        }
+      }
+    ]
+  },
+  "TLV6001": {
+    "pins": [
+      {
+        "number": "5",
+        "name": "V+",
+        "metric": {
+          "name": "supply_voltage",
+          "status": "KNOWN",
+          "value": 1.8,
+          "unit": "V",
+          "tolerance_pct": null,
+          "source": {
+            "doc": "63cfa8d56166a74bc9e16c85c3bfef259dfaa4b02aed852d94de1dacf68e0aa4.pdf",
+            "page": null,
+            "condition": null
+          }
+        }
+      },
+      {
+        "number": "1",
+        "name": "OUT",
+        "metric": {
+          "name": "output_voltage",
+          "status": "KNOWN",
+          "value": 0.005,
+          "unit": "V",
+          "tolerance_pct": null,
+          "source": {
+            "doc": "63cfa8d56166a74bc9e16c85c3bfef259dfaa4b02aed852d94de1dacf68e0aa4.pdf",
+            "page": null,
+            "condition": "RL = 100 k\u03a9"
+          }
+        }
+      }
+    ]
+  }
+}

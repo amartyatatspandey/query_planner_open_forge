@@ -1,0 +1,82 @@
+{
+  "LM358": {
+    "pins": [
+      {
+        "number": "8",
+        "name": "V+",
+        "metric": {
+          "name": "supply_voltage",
+          "status": "KNOWN",
+          "value": 5.0,
+          "unit": "V",
+          "tolerance_pct": 5,
+          "source": {
+            "doc": "LM358_datasheet_TI.pdf",
+            "page": 3,
+            "condition": "Vcc=5V"
+          }
+        }
+      },
+      {
+        "number": "1",
+        "name": "OUT1",
+        "metric": {
+          "name": "output_voltage",
+          "status": "KNOWN",
+          "value": 3.2,
+          "unit": "V",
+          "tolerance_pct": 5,
+          "source": {
+            "doc": "LM358_datasheet_TI.pdf",
+            "page": 4,
+            "condition": "Vcc=5V, no load"
+          }
+        }
+      }
+    ]
+  },
+  "TLV6001": {
+    "pins": [
+      {
+        "number": "5",
+        "name": "V+",
+        "metric": {
+          "name": "supply_voltage",
+          "status": "KNOWN",
+          "value": 3.3,
+          "unit": "V",
+          "tolerance_pct": 5,
+          "source": {
+            "doc": "TLV6001_datasheet_TI.pdf",
+            "page": 3,
+            "condition": "Vcc=3.3V"
+          }
+        }
+      },
+      {
+        "number": "1",
+        "name": "OUT",
+        "metric": {
+          "name": "output_voltage",
+          "status": "KNOWN",
+          "value": 1.8,
+          "unit": "V",
+          "tolerance_pct": 5,
+          "source": {
+            "doc": "TLV6001_datasheet_TI.pdf",
+            "page": 4,
+            "condition": "Vcc=3.3V, no load"
+          }
+        }
+      },
+      {
+        "number": "2",
+        "name": "IN-",
+        "metric": {
+          "name": "input_bias_current",
+          "status": "UNKNOWN"
+        }
+      }
+    ]
+  }
+}

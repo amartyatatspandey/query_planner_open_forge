@@ -1,0 +1,34 @@
+{
+  "LM358": {
+    "source_hash": "59b9d771f16172e21fea46d4e29576c608e55646008434bc126f1ca93917dfd3",
+    "source_doc": "59b9d771f16172e21fea46d4e29576c608e55646008434bc126f1ca93917dfd3.pdf",
+    "pins": {
+      "8": {
+        "name": "V+",
+        "symbol": null,
+        "metric_name": "supply_voltage"
+      },
+      "1": {
+        "name": "OUT1",
+        "symbol": "VO",
+        "metric_name": "output_voltage"
+      }
+    }
+  },
+  "TLV6001": {
+    "source_hash": "63cfa8d56166a74bc9e16c85c3bfef259dfaa4b02aed852d94de1dacf68e0aa4",
+    "source_doc": "63cfa8d56166a74bc9e16c85c3bfef259dfaa4b02aed852d94de1dacf68e0aa4.pdf",
+    "pins": {
+      "5": {
+        "name": "V+",
+        "symbol": "VS",
+        "metric_name": "supply_voltage"
+      },
+      "1": {
+        "name": "OUT",
+        "symbol": "VO",
+        "metric_name": "output_voltage"
+      }
+    }
+  }
+}
