@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "query-planner"
+version = "0.1.0"
+description = "Deterministic component lookup service for PCB verification (Query Planner / Executor)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.115",
+    "pydantic>=2.0",
+    "uvicorn>=0.30",
+    "neo4j>=5.0",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools]
+packages = ["query_planner"]
+
+[tool.setuptools.package-dir]
+query_planner = "."
+
+[tool.setuptools.package-data]
+query_planner = [
+    "fixtures/*.json",
+    "scoring_config.json",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

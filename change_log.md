@@ -168,3 +168,13 @@ Fixed manually_sourced flags on 3 metrics (QA-caught) — LM358 VOH/VOL and TLV6
 **[DONE]** 2026-07-17
 - Added `README.md` — setup, run, API, tests, env vars, export workflow.
 - Added `project_context.md` — ecosystem role, Neo4j ground truth, bridges, open questions, status (living doc; update when contracts or graph shape change).
+
+---
+
+## Standalone plug-and-play packaging
+**[DONE]** 2026-07-18
+- Added in-repo `requirements.txt` (fastapi, pydantic, uvicorn, neo4j, httpx, pytest) so a GitHub clone no longer depends on the PCB_ECOSYSTEM root file.
+- Added `pyproject.toml` with `pip install -e ".[dev]"` (package-dir maps this repo root → `query_planner`) so imports work regardless of clone folder name.
+- Added `.gitignore`; stopped tracking `__pycache__`.
+- Moved test suite into `tests/` inside this repo (paths fixed for local fixtures); `tests/conftest.py` keeps ecosystem layout working without editable install when the folder is named `query_planner`.
+- README Setup/Run/Tests rewritten for standalone clone first.

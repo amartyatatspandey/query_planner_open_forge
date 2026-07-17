@@ -48,39 +48,58 @@ Each guess in the request gets exactly one `ComponentInfo` in the response (dupl
 ## Repository layout
 
 ```
-query_planner/
-├── app.py                 # FastAPI entrypoint
-├── models.py              # Locked Pydantic contract (PCBDetective-facing)
-├── planner.py             # plan_and_execute — pure lookup logic
-├── scoring.py             # compute_scoring — pure arithmetic
-├── scoring_config.json    # Versioned scoring weights/tiers
-├── tracing.py             # build_trace_record + append_trace
-├── export_kg.py           # Neo4j → kg_export_real.json (read-only)
+query_planner/                 # git root (= Python package root)
+├── requirements.txt           # pip install -r requirements.txt
+├── pyproject.toml             # pip install -e ".[dev]" (recommended)
+├── app.py                     # FastAPI entrypoint
+├── models.py                  # Locked Pydantic contract (PCBDetective-facing)
+├── planner.py                 # plan_and_execute — pure lookup logic
+├── scoring.py                 # compute_scoring — pure arithmetic
+├── scoring_config.json        # Versioned scoring weights/tiers
+├── tracing.py                 # build_trace_record + append_trace
+├── export_kg.py               # Neo4j → kg_export_real.json (read-only)
 ├── fixtures/
 │   ├── kg_export_fake.json    # Hand-typed dev/test fixture (default)
 │   ├── kg_export_real.json    # Generated from live Neo4j
 │   ├── alias_table.json       # Marking-variant → canonical mappings
 │   └── pin_metric_map.json    # Pin → ElectricalProperty symbol bridge
+├── tests/                     # Offline pytest suite (no Neo4j by default)
 ├── docs/architecture.md
 ├── project_context.md
 └── change_log.md
 ```
 
-Tests live at the repo root: `tests/test_planner.py`, `tests/test_tracing.py`, `tests/test_export.py`.
-
 ---
 
-## Setup
-
-From the **PCB_ECOSYSTEM** repo root (parent of `query_planner/`):
+## Setup (standalone clone)
 
 ```bash
+git clone https://github.com/amartyatatspandey/query_planner_open_forge.git
+cd query_planner_open_forge
+
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+
+# Either works — editable install is preferred (imports work from any cwd)
+pip install -e ".[dev]"
+# or: pip install -r requirements.txt
 ```
 
-For Neo4j export / integration tests, start the OpenForge Neo4j container:
+Requires **Python 3.10+**. Fake-fixture mode needs no Neo4j and no other repos.
+
+### Nested under PCB_ECOSYSTEM
+
+If this folder sits inside `PCB_ECOSYSTEM/`, you can still use the local files:
+
+```bash
+cd query_planner
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+Or from the ecosystem root with a shared venv: `pip install -r query_planner/requirements.txt` (or the root `requirements.txt`).
+
+For Neo4j export / integration tests, start the OpenForge Neo4j container from the ecosystem checkout:
 
 ```bash
 docker compose -f open_forge/docker/neo4j/docker-compose.yml up -d
@@ -92,20 +111,24 @@ Default Bolt: `bolt://localhost:7687` (`neo4j` / `openforge`).
 
 ## Run the service
 
+After `pip install -e .` (or `pip install -r requirements.txt` with `PYTHONPATH` set to the package parent — see note below):
+
 **Development (fake fixture, no Neo4j required):**
 
 ```bash
-PYTHONPATH=. uvicorn query_planner.app:app --host 0.0.0.0 --port 8000
+uvicorn query_planner.app:app --host 0.0.0.0 --port 8000
 ```
 
 **Production-style (real Neo4j export):**
 
 ```bash
 # Regenerate export first (Neo4j must be up)
-PYTHONPATH=. python -m query_planner.export_kg
+python -m query_planner.export_kg
 
-KG_FIXTURE=real PYTHONPATH=. uvicorn query_planner.app:app --host 0.0.0.0 --port 8000
+KG_FIXTURE=real uvicorn query_planner.app:app --host 0.0.0.0 --port 8000
 ```
+
+If you skipped the editable install and only used `pip install -r requirements.txt`, run from the **parent** of this directory with `PYTHONPATH=.` (the folder must be named `query_planner`), or set `PYTHONPATH` to that parent explicitly.
 
 **Example request:**
 
@@ -182,12 +205,14 @@ With the **real** export, `value` carries Neo4j `min_val` (a datasheet bound), `
 
 ## Tests
 
+From this directory (after `pip install -e ".[dev]"`):
+
 ```bash
 # Offline suite (fake fixture; no Neo4j)
-PYTHONPATH=. pytest tests/test_planner.py tests/test_tracing.py tests/test_export.py -v
+pytest -v
 
 # Include live Neo4j export integration test
-OPENFORGE_NEO4J_INTEGRATION=1 PYTHONPATH=. pytest tests/ -v
+OPENFORGE_NEO4J_INTEGRATION=1 pytest -v
 ```
 
 Current gate: **30 tests** (24 planner/tracing + 6 export).
@@ -199,8 +224,8 @@ Current gate: **30 tests** (24 planner/tracing + 6 export).
 The runtime service reads a static JSON file, not Neo4j directly. Refresh when the graph changes:
 
 ```bash
-PYTHONPATH=. python -m query_planner.export_kg
-# optional: --out query_planner/fixtures/kg_export_real.json
+python -m query_planner.export_kg
+# optional: --out fixtures/kg_export_real.json
 ```
 
 Export joins live `ComponentInstance` / `ElectricalProperty` data through the hand-authored `fixtures/pin_metric_map.json` bridge. Components without a symbol mapping get `status: "UNKNOWN"` rather than fabricated values.
